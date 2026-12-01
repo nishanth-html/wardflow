@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WardFlow: how many beds at the busiest moment?</title>
+  <meta name="description" content="Enter patient admit and discharge hours and find the most beds needed at once, solved four ways: brute force, greedy, dynamic programming and divide and conquer.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#calculator">Skip to the calculator</a>
+
+  <header class="nav-wrap">
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="#top" aria-label="WardFlow home">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+          <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#3DA5FF"/></linearGradient></defs>
+          <rect x="3" y="3" width="26" height="26" rx="8" fill="url(#lg)"/>
+          <path d="M16 9v14M9 16h14" stroke="#06101f" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span>WardFlow</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#problem">Problem</a></li>
+        <li><a href="#calculator">Calculator</a></li>
+        <li><a href="#approaches">Approaches</a></li>
+        <li><a href="#compare">Side by side</a></li>
+      </ul>
+      <a class="btn btn-small" href="#calculator">Try it</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="hero-copy">
+        <h1>How many beds will you need at once?</h1>
+        <p class="lead">Give WardFlow the admit and discharge hours of your patients and it finds the busiest moment of the week. Four different algorithms solve it, and you can read their code next to each other.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#calculator">Try the calculator</a>
+          <a class="btn btn-ghost" href="#compare">Compare the code</a>
+        </div>
+        <dl class="hero-stats" id="hero-stats" aria-live="polite"></dl>
+      </div>
+      <div class="hero-card glass" aria-label="Example ward timeline">
+        <div class="card-head">
+          <span class="dot-live" aria-hidden="true"></span>
+          <span class="card-title">Example ward: each row is one bed</span>
+        </div>
+        <div class="chart" id="hero-chart" role="img" aria-label="Timeline of patient stays stacked into beds, with the busiest moment marked"></div>
+        <div class="legend">
+          <span><i class="sw sw-ground"></i>Patient stay</span>
+          <span><i class="sw sw-over"></i>Over your bed count</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem -->
+    <section class="section container" id="problem">
+      <h2 class="section-title">The problem</h2>
+      <p class="section-sub">A ward fills and empties all day. Planning for the average is easy. Planning for the busiest moment is what keeps patients out of corridors.</p>
+      <div class="grid-3">
+        <article class="glass card">
+          <div class="icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V8"/><path d="M3 14h18v4"/><path d="M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/></svg>
+          </div>
+          <h3>What it is</h3>
+          <p>Every patient stay has an admit hour and a discharge hour. A bed is in use from the admit hour until the discharge hour, and is free again at that hour. At the busiest moment, how many patients are in the ward at the same time?</p>
+        </article>
+        <article class="glass card">
+          <div class="icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4M12 17.2v.1"/></svg>
+          </div>
+          <h3>Why it matters</h3>
+          <p>With too few beds, patients wait on trolleys in corridors. With too many, money is tied up in empty beds. Hotels use the same count for rooms, call centres for staff, and cloud services for servers handling requests at once.</p>
+        </article>
+        <article class="glass card">
+          <div class="icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h3M8 16h3M14 12h2M14 16h2"/></svg>
+          </div>
+          <h3>What the program computes</h3>
+          <p>From your stays and bed count it finds the most patients at once, the first hour that happens, how many hours the ward is over capacity and how many extra beds are needed. Each of the four approaches gets there differently, so you can compare their steps and speed.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Calculator -->
+    <section class="section container" id="calculator">
+      <h2 class="section-title">Find the busiest moment</h2>
+      <p class="section-sub">Enter your own stays or start from an example.</p>
+
+      <div class="calc-grid">
+        <form class="glass card form" id="form" novalidate>
+          <label for="stays">Patient stays, one per line as admit, discharge</label>
+          <textarea id="stays" rows="9" spellcheck="false" aria-describedby="stays-hint error"></textarea>
+          <p class="hint" id="stays-hint">Whole hours counted from the start of the week, 0 to 168. Discharge must be after admit. Use 2 to 60 stays.</p>
+
+          <div class="presets" role="group" aria-label="Example wards">
+            <button type="button" class="chip" data-preset="steady">Steady ward</button>
+            <button type="button" class="chip" data-preset="morning">Busy morning</button>
+            <button type="button" class="chip" data-preset="overlap">Everyone overlaps</button>
+            <button type="button" class="chip" data-preset="random">Random week</button>
+          </div>
+
+          <label for="beds">Beds available</label>
+          <input id="beds" type="text" inputmode="numeric" value="4" aria-describedby="beds-hint error">
+          <p class="hint" id="beds-hint">A whole number from 1 to 200.</p>
+
+          <div class="error" id="error" role="alert" hidden></div>
+          <button class="btn btn-block" type="submit">Find the peak</button>
+        </form>
+
+        <div class="glass card result">
+          <div class="chart chart-tall" id="main-chart" role="img" aria-label="Timeline of your patient stays stacked into beds"></div>
+          <div class="legend">
+            <span><i class="sw sw-ground"></i>Patient stay</span>
+            <span><i class="sw sw-over"></i>Over your bed count</span>
+            <span><i class="sw sw-peak"></i>Busiest moment</span>
+          </div>
+          <div class="stats" id="stats" aria-live="polite"></div>
+          <p class="verdict" id="verdict"></p>
+          <p class="agree" id="agree"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Approaches -->
+    <section class="section container" id="approaches">
+      <h2 class="section-title">Four approaches, one answer</h2>
+      <p class="section-sub">Pick a tab to see how each approach works, how its cost grows, and what it found for your ward.</p>
+      <div class="tabs" role="tablist" aria-label="Approaches" id="tabs"></div>
+      <div class="glass card tab-panel" id="tab-panel" role="tabpanel" tabindex="0"></div>
+    </section>
+
+    <!-- Side by side -->
+    <section class="section wide" id="compare">
+      <div class="container">
+        <h2 class="section-title">Side by side</h2>
+        <p class="section-sub">The same ward goes into all four. The answer is identical. Look at how different the code, and the amount of work, turns out to be.</p>
+      </div>
+      <div class="compare-grid" id="compare-grid"></div>
+      <div class="container">
+        <p class="notice glass" id="notice"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>WardFlow is a course project on algorithm design. The code shown above is the code that runs on this page.</p>
+  </footer>
+
+  <script src="algorithms.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
